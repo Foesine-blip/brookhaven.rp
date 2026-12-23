@@ -1,61 +1,126 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Download Brookhaven Browser RP</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', sans-serif;
-            background: #1a252f;
-            color: white;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            margin: 0;
-            text-align: center;
-        }
-        .card {
-            background: #2c3e50;
-            padding: 40px;
-            border-radius: 12px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-            max-width: 400px;
-        }
-        .download-btn {
-            display: inline-block;
-            background: #2ecc71;
-            color: white;
-            text-decoration: none;
-            padding: 15px 30px;
-            font-size: 18px;
-            font-weight: bold;
-            border-radius: 8px;
-            margin-top: 20px;
-            transition: background 0.2s;
-        }
-        .download-btn:hover { background: #27ae60; }
-        .play-link {
-            display: block;
-            margin-top: 15px;
-            color: #3498db;
-            text-decoration: none;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brookhaven RP</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
+body{background:#1e272e;color:#fff;display:flex;flex-direction:column;align-items:center;height:100vh;overflow:hidden}
+#start{position:fixed;inset:0;background:rgba(15,20,25,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;text-align:center;padding:20px}
+#start h1{font-size:40px;color:#0fbcf9;margin-bottom:10px}
+.b-btn{padding:14px 28px;font-size:17px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;margin:8px}
+#bar{width:100%;background:#2f3640;padding:10px 15px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0fbcf9;flex-wrap:wrap;gap:5px}
+.stats span{color:#0be881;margin-right:10px;font-weight:bold}
+button{background:#0fbcf9;color:#1e272e;border:none;padding:7px 11px;border-radius:5px;font-weight:bold;cursor:pointer}
+.dl{background:#0be881}
+#wrap{position:relative;margin-top:10px}
+canvas{background:#55efc4;border:3px solid #fff;border-radius:8px;display:block;max-width:95vw}
+#chat{position:absolute;bottom:10px;left:10px;width:250px;background:rgba(0,0,0,.75);border-radius:6px;padding:8px}
+#log{height:70px;overflow-y:auto;font-size:12px;margin-bottom:5px}
+#pad{display:flex;gap:10px;margin-top:8px}
+#pad button{background:#353b48;color:#fff;width:48px;height:42px;font-size:18px}
+</style>
 </head>
 <body>
-    <div class="card">
-        <h1>🏡 Brookhaven RP</h1>
-        <p>Download de game direct in je browser en speel offline met je eigen familie, huis en auto!</p>
-        
-        <!-- Het 'download' attribuut dwingt de browser om index.html te downloaden -->
-        <a href="index.html" download="Brookhaven-RP-Game.html" class="download-btn">
-            ⬇️ Download Game (HTML)
-        </a>
-
-        <a href="index.html" class="play-link">Of speel direct online in je browser →</a>
-    </div>
+<div id="start">
+<h1>🏡 Brookhaven RP</h1>
+<p style="margin-bottom:20px;color:#d2dae2">Kies je rol, vorm je familie, rijd rond en stap je villa binnen!</p>
+<div>
+<button class="b-btn dl" onclick="document.getElementById('start').style.display='none'">▶️ Speel Direct</button>
+<button class="b-btn" style="background:#3c40c6;color:#fff" onclick="dl()">⬇️ Download Game</button>
+</div>
+</div>
+<div id="bar">
+<div class="stats">💰 <span id="m">€500</span> 🎭 <span id="r">Ouder</span> 👨‍👩‍👧 <span id="f">0</span></div>
+<div>
+<button onclick="role()">🎭 Rol</button>
+<button onclick="addF()">➕ Familie</button>
+<button onclick="car()">🚗 Auto</button>
+<button onclick="work()">💼 Werk</button>
+<button class="dl" onclick="dl()">⬇️ Download</button>
+</div>
+</div>
+<div id="wrap">
+<canvas id="c" width="800" height="450"></canvas>
+<div id="chat">
+<div id="log">Welkom! Loop met WASD/pijltjes naar de groene deur van je Villa!</div>
+<div style="display:flex;gap:4px">
+<input id="inp" style="flex:1;padding:4px" placeholder="Typ bericht..." onkeydown="if(event.key==='Enter')say()">
+<button onclick="say()">Stuur</button>
+</div>
+</div>
+</div>
+<div id="pad">
+<button onmousedown="k.a=1" onmouseup="k.a=0" ontouchstart="k.a=1" ontouchend="k.a=0">⬅️</button>
+<button onmousedown="k.w=1" onmouseup="k.w=0" ontouchstart="k.w=1" ontouchend="k.w=0">⬆️</button>
+<button onmousedown="k.s=1" onmouseup="k.s=0" ontouchstart="k.s=1" ontouchend="k.s=0">⬇️</button>
+<button onmousedown="k.d=1" onmouseup="k.d=0" ontouchstart="k.d=1" ontouchend="k.d=0">➡️</button>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let money=500,loc='stad',ri=0,fam=[],k={};
+const roles=['Ouder','Kind','Baby','Politie 🚓','Dokter 🩺','Hond 🐶'];
+const p={x:400,y:290,s:17,v:4,col:'#0984e3',r:'Ouder',car:false};
+const blds=[
+{n:'🏡 Jouw Villa',x:40,y:25,w:200,h:120,c:'#e17055',rf:'#d63031',in:1},
+{n:'🏫 School',x:300,y:25,w:200,h:120,c:'#fdcb6e',rf:'#e1b12c',in:0},
+{n:'🏥 Ziekenhuis',x:560,y:25,w:200,h:120,c:'#dfe6e9',rf:'#d63031',in:0},
+{n:'🛒 Winkel',x:40,y:305,w:180,h:115,c:'#a29bfe',rf:'#6c5ce7',in:0},
+{n:'🚓 Politie',x:580,y:305,w:180,h:115,c:'#636e72',rf:'#2d3436',in:0}
+];
+const furn=[
+{n:'🛏️ Bed',x:50,y:40,w:120,h:80,c:'#74b9ff'},
+{n:'🛋️ Bank',x:310,y:50,w:180,h:60,c:'#ff7675'},
+{n:'🍳 Keuken',x:600,y:40,w:140,h:85,c:'#ffeaa7'},
+{n:'👶 Babykamer',x:50,y:290,w:130,h:95,c:'#fab1a0'}
+];
+onkeydown=e=>k[e.key.toLowerCase()]=1;
+onkeyup=e=>k[e.key.toLowerCase()]=0;
+function log(t){const l=document.getElementById('log');l.innerHTML+='<br>• '+t;l.scrollTop=l.scrollHeight}
+function say(){const i=document.getElementById('inp');if(i.value){log('<b>Jij:</b> '+i.value);i.value=''}}
+function role(){ri=(ri+1)%roles.length;p.r=roles[ri];document.getElementById('r').innerText=p.r;log('Rol: '+p.r)}
+function addF(){
+const ls=['Partner','Zoon','Dochter','Baby','Hond 🐶'],lb=ls[fam.length%ls.length];
+fam.push({x:p.x-25,y:p.y,s:14,c:['#e84393','#00b894','#fdcb6e','#6c5ce7'][fam.length%4],l:lb});
+document.getElementById('f').innerText=fam.length;log(lb+' toegevoegd!')
+}
+function car(){if(loc==='huis')return log('Niet binnen!');p.car=!p.car;p.v=p.car?8:4;log(p.car?'In auto 🚗':'Uitgestapt')}
+function work(){money+=100;document.getElementById('m').innerText='€'+money;log('+€100 verdiend!')}
+function dl(){
+const a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+document.documentElement.outerHTML],{type:'text/html'}));
+a.download='Brookhaven-RP.html';a.click();log('Game gedownload!')
+}
+function loop(){
+if(k.arrowup||k.w)p.y-=p.v;if(k.arrowdown||k.s)p.y+=p.v;
+if(k.arrowleft||k.a)p.x-=p.v;if(k.arrowright||k.d)p.x+=p.v;
+p.x=Math.max(20,Math.min(780,p.x));p.y=Math.max(20,Math.min(430,p.y));
+if(loc==='stad'&&Math.abs(p.x-140)<25&&Math.abs(p.y-150)<20){loc='huis';p.car=0;p.v=4;p.x=400;p.y=380;log('Welkom in je Villa!')}
+else if(loc==='huis'&&Math.abs(p.x-400)<40&&p.y>415){loc='stad';p.x=140;p.y=180;log('Weer buiten!')}
+let tx=p.x,ty=p.y;
+fam.forEach(m=>{let dx=tx-m.x,dy=ty-m.y,d=Math.hypot(dx,dy);if(d>30){m.x+=dx/d*p.v*.9;m.y+=dy/d*p.v*.9}tx=m.x;ty=m.y});
+x.clearRect(0,0,800,450);
+if(loc==='stad'){
+x.fillStyle='#55efc4';x.fillRect(0,0,800,450);
+x.fillStyle='#636e72';x.fillRect(0,190,800,70);x.fillRect(255,0,40,450);x.fillRect(515,0,40,450);
+blds.forEach(b=>{
+x.fillStyle=b.c;x.fillRect(b.x,b.y,b.w,b.h);x.fillStyle=b.rf;x.fillRect(b.x,b.y,b.w,25);
+x.fillStyle=b.in?'#0be881':'#2d3436';x.fillRect(b.x+b.w/2-16,b.y+b.h-28,32,28);
+x.fillStyle='#fff';x.font='bold 12px sans-serif';x.textAlign='center';x.fillText(b.n,b.x+b.w/2,b.y+17);
+});
+}else{
+x.fillStyle='#dfe6e9';x.fillRect(0,0,800,450);
+furn.forEach(f=>{x.fillStyle=f.c;x.fillRect(f.x,f.y,f.w,f.h);x.fillStyle='#000';x.font='bold 12px sans-serif';x.textAlign='center';x.fillText(f.n,f.x+f.w/2,f.y+f.h/2)});
+x.fillStyle='#d63031';x.fillRect(350,425,100,25);x.fillStyle='#fff';x.fillText('🚪 UITGANG',400,442);
+}
+fam.forEach(m=>{x.fillStyle=m.c;x.beginPath();x.arc(m.x,m.y,m.s,0,7);x.fill();x.fillStyle='#000';x.font='11px sans-serif';x.textAlign='center';x.fillText(m.l,m.x,m.y-18)});
+if(p.car){x.fillStyle='#d63031';x.fillRect(p.x-22,p.y-12,44,24)}
+else{x.fillStyle=p.col;x.beginPath();x.arc(p.x,p.y,p.s,0,7);x.fill()}
+x.fillStyle='#000';x.font='bold 12px sans-serif';x.textAlign='center';x.fillText('Jij ('+p.r+')',p.x,p.y-22);
+requestAnimationFrame(loop);
+}
+loop();
+</script>
 </body>
 </html>
