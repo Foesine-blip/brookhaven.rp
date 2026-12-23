@@ -6,20 +6,20 @@
 <title>Brookhaven 3D RP</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48dGV4dCB5PSIuOWVtIiBmb250LXNpemU9IjkwIj7wn4+hPC90ZXh0Pjwvc3ZnPg==">
-<script src="https://unpkg.com"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
-body{overflow:hidden;background:#1e272e;color:#fff}
+body{overflow:hidden;background:#1e272e;color:#fff;display:flex;flex-direction:column;align-items:center}
 #start{position:fixed;inset:0;background:rgba(15,20,25,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;text-align:center;padding:20px}
 #start h1{font-size:40px;color:#0fbcf9;margin-bottom:10px}
 .b-btn{padding:14px 28px;font-size:17px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;margin:8px}
-#bar{position:fixed;top:0;left:0;width:100%;background:rgba(30,39,46,.92);padding:10px 15px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0fbcf9;flex-wrap:wrap;gap:5px;z-index:10}
+#bar{width:100%;background:#2f3640;padding:10px 15px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0fbcf9;flex-wrap:wrap;gap:5px;z-index:10}
 .stats span{color:#0be881;margin-right:10px;font-weight:bold}
 button{background:#0fbcf9;color:#1e272e;border:none;padding:7px 11px;border-radius:5px;font-weight:bold;cursor:pointer}
 .dl{background:#0be881}
-#loc-banner{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:6px 18px;border-radius:20px;font-weight:bold;color:#0be881;z-index:10}
+#loc-banner{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:5px 16px;border-radius:20px;font-weight:bold;color:#0be881;z-index:10}
+canvas{display:block;background:#87ceeb;width:100vw;height:calc(100vh - 50px)}
 #chat{position:fixed;bottom:15px;left:15px;width:270px;background:rgba(0,0,0,.75);border-radius:8px;padding:10px;z-index:10}
-#log{height:75px;overflow-y:auto;font-size:12px;margin-bottom:6px;line-height:1.4}
+#log{height:70px;overflow-y:auto;font-size:12px;margin-bottom:6px;line-height:1.4}
 #pad{position:fixed;bottom:15px;right:15px;display:flex;gap:8px;z-index:10}
 #pad button{background:rgba(53,59,72,.85);color:#fff;width:48px;height:48px;font-size:18px;border:2px solid #0fbcf9}
 </style>
@@ -28,7 +28,7 @@ button{background:#0fbcf9;color:#1e272e;border:none;padding:7px 11px;border-radi
 
 <div id="start">
 <h1>🏡 Brookhaven 3D RP</h1>
-<p style="margin-bottom:20px;color:#d2dae2">Kies je skin, bouw je familie, rijd door de 3D-stad en ga ALLE gebouwen binnen!</p>
+<p style="margin-bottom:20px;color:#d2dae2">Kies je 3D-skin, bouw je familie, rijd rond en ga ALLE 5 gebouwen binnen!</p>
 <div>
 <button class="b-btn dl" onclick="document.getElementById('start').style.display='none'">▶️ Speel 3D in Browser</button>
 <button class="b-btn" style="background:#3c40c6;color:#fff" onclick="dl()">⬇️ Download 3D Game</button>
@@ -47,10 +47,11 @@ button{background:#0fbcf9;color:#1e272e;border:none;padding:7px 11px;border-radi
 </div>
 </div>
 
-<div id="loc-banner">📍 Locatie: Brookhaven Stad</div>
+<div id="loc-banner">📍 Locatie: Brookhaven 3D Stad</div>
+<canvas id="c"></canvas>
 
 <div id="chat">
-<div id="log">Welkom in 3D! Loop naar de <b>groene lichtgevende deuren</b> om elk gebouw binnen te gaan!</div>
+<div id="log">Welkom in 3D! Loop naar een <b>groene deur</b> om elk gebouw binnen te gaan!</div>
 <div style="display:flex;gap:4px">
 <input id="inp" style="flex:1;padding:5px;border-radius:4px;border:none" placeholder="Typ RP bericht..." onkeydown="if(event.key==='Enter')say()">
 <button onclick="say()">Stuur</button>
@@ -65,139 +66,133 @@ button{background:#0fbcf9;color:#1e272e;border:none;padding:7px 11px;border-radi
 </div>
 
 <script>
-let money=500,loc='stad',ri=0,si=0,fam=[],k={},inCar=false,speed=0.25;
+const c=document.getElementById('c'),x=c.getContext('2d');
+function resize(){c.width=window.innerWidth;c.height=window.innerHeight-50}
+window.onresize=resize;resize();
+
+let money=500,loc='stad',ri=0,si=0,fam=[],k={},inCar=false,speed=4,lastB=null;
 const roles=['Ouder','Kind','Baby','Politie 🚓','Dokter 🩺','Hond 🐶'];
 const skins=[
-{name:'Blauw',shirt:0x0984e3,pants:0x2d3436,skin:0xffeaa7},
-{name:'Roze',shirt:0xe84393,pants:0x6c5ce7,skin:0xfad390},
-{name:'Politie',shirt:0x192a56,pants:0x192a56,skin:0xffeaa7},
-{name:'Dokter',shirt:0xffffff,pants:0x00a8ff,skin:0xdcc6e0},
-{name:'Groen',shirt:0x00b894,pants:0x2d3436,skin:0xe1b12c},
-{name:'Goud VIP',shirt:0xfbc531,pants:0x2f3640,skin:0xffeaa7}
+{name:'Blauw',shirt:'#0984e3',pants:'#2d3436',head:'#ffeaa7'},
+{name:'Roze',shirt:'#e84393',pants:'#6c5ce7',head:'#fad390'},
+{name:'Politie',shirt:'#192a56',pants:'#192a56',head:'#ffeaa7'},
+{name:'Dokter',shirt:'#ffffff',pants:'#00a8ff',head:'#ffeaa7'},
+{name:'Groen',shirt:'#00b894',pants:'#2d3436',head:'#e1b12c'},
+{name:'Goud VIP',shirt:'#fbc531',pants:'#2f3640',head:'#ffeaa7'}
+];
+const p={x:0,z:40,skin:0};
+
+const blds=[
+{id:'villa',n:'🏡 Jouw Villa',x:-220,z:-160,w:140,d:100,h:75,c:'#e67e22',top:'#d35400',side:'#ba4a00'},
+{id:'school',n:'🏫 School',x:220,z:-160,w:160,d:100,h:85,c:'#f1c40f',top:'#f39c12',side:'#d68910'},
+{id:'ziekenhuis',n:'🏥 Ziekenhuis',x:-220,z:160,w:160,d:100,h:95,c:'#ecf0f1',top:'#bdc3c7',side:'#95a5a6'},
+{id:'winkel',n:'🛒 Supermarkt',x:220,z:160,w:140,d:100,h:65,c:'#9b59b6',top:'#8e44ad',side:'#71368a'},
+{id:'politie',n:'🚓 Politiebureau',x:0,z:-240,w:140,d:90,h:75,c:'#2980b9',top:'#3498db',side:'#1f618d'}
 ];
 
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x87ceeb);
-const camera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,1000);
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(window.innerWidth,window.innerHeight);
-document.body.appendChild(renderer.domElement);
-
-const light=new THREE.DirectionalLight(0xffffff,1);
-light.position.set(20,40,20);
-scene.add(light,new THREE.AmbientLight(0xffffff,0.65));
-
-const cityGroup=new THREE.Group();
-const roomGroup=new THREE.Group();
-scene.add(cityGroup,roomGroup);
-roomGroup.visible=false;
-
-// Map: Gras, Wegen & Bomen
-const grass=new THREE.Mesh(new THREE.BoxGeometry(100,0.5,100),new THREE.MeshLambertMaterial({color:0x2ecc71}));
-grass.position.y=-0.25;
-cityGroup.add(grass);
-
-const road1=new THREE.Mesh(new THREE.BoxGeometry(100,0.55,10),new THREE.MeshLambertMaterial({color:0x34495e}));
-road1.position.y=-0.22;
-const road2=new THREE.Mesh(new THREE.BoxGeometry(10,0.55,100),new THREE.MeshLambertMaterial({color:0x34495e}));
-road2.position.y=-0.22;
-cityGroup.add(road1,road2);
-
-// Bomen op de map
-[[-35,-10],[35,-10],[-35,10],[35,10],[-10,-35],[10,35]].forEach(pos=>{
-const trunk=new THREE.Mesh(new THREE.BoxGeometry(1,3,1),new THREE.MeshLambertMaterial({color:0x8e44ad}));
-trunk.position.set(pos[0],1.5,pos[1]);
-const leaves=new THREE.Mesh(new THREE.BoxGeometry(3.5,3.5,3.5),new THREE.MeshLambertMaterial({color:0x27ae60}));
-leaves.position.set(pos[0],4.2,pos[1]);
-cityGroup.add(trunk,leaves);
-});
-
-// 5 Toegankelijke Gebouwen
-const buildings=[
-{id:'villa',name:'🏡 Jouw Villa',x:-18,z:-18,w:12,d:10,h:7,c:0xe67e22,doorX:-18,doorZ:-12.8},
-{id:'school',name:'🏫 School',x:18,z:-18,w:14,d:10,h:8,c:0xf1c40f,doorX:18,doorZ:-12.8},
-{id:'ziekenhuis',name:'🏥 Ziekenhuis',x:-18,z:18,w:14,d:10,h:9,c:0xecf0f1,doorX:-18,doorZ:12.8},
-{id:'winkel',name:'🛒 Supermarkt',x:18,z:18,w:12,d:10,h:6,c:0x9b59b6,doorX:18,doorZ:12.8},
-{id:'politie',name:'🚓 Politiebureau',x:0,z:-28,w:12,d:8,h:7,c:0x2980b9,doorX:0,doorZ:-23.8}
-];
-
-buildings.forEach(b=>{
-const mesh=new THREE.Mesh(new THREE.BoxGeometry(b.w,b.h,b.d),new THREE.MeshLambertMaterial({color:b.c}));
-mesh.position.set(b.x,b.h/2,b.z);
-const door=new THREE.Mesh(new THREE.BoxGeometry(2.6,3.6,0.5),new THREE.MeshLambertMaterial({color:0x0be881}));
-door.position.set(b.doorX,1.8,b.doorZ);
-cityGroup.add(mesh,door);
-});
-
-// 3D Poppetje met Skin (Hoofd, Torso, Armen, Benen)
-function createCharacter(skinObj,scale=1){
-const g=new THREE.Group();
-const headMat=new THREE.MeshLambertMaterial({color:skinObj.skin});
-const shirtMat=new THREE.MeshLambertMaterial({color:skinObj.shirt});
-const pantsMat=new THREE.MeshLambertMaterial({color:skinObj.pants});
-
-const legL=new THREE.Mesh(new THREE.BoxGeometry(0.55,1.2,0.6),pantsMat);
-legL.position.set(-0.35,0.6,0);
-const legR=new THREE.Mesh(new THREE.BoxGeometry(0.55,1.2,0.6),pantsMat);
-legR.position.set(0.35,0.6,0);
-const torso=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.4,0.7),shirtMat);
-torso.position.set(0,1.9,0);
-const armL=new THREE.Mesh(new THREE.BoxGeometry(0.45,1.3,0.55),skinObj.name==='Politie'||skinObj.name==='Dokter'?shirtMat:headMat);
-armL.position.set(-0.92,1.9,0);
-const armR=new THREE.Mesh(new THREE.BoxGeometry(0.45,1.3,0.55),skinObj.name==='Politie'||skinObj.name==='Dokter'?shirtMat:headMat);
-armR.position.set(0.92,1.9,0);
-const head=new THREE.Mesh(new THREE.BoxGeometry(1.0,1.0,1.0),headMat);
-head.position.set(0,3.15,0);
-
-g.add(legL,legR,torso,armL,armR,head);
-g.scale.set(scale,scale,scale);
-return g;
-}
-
-const playerGroup=new THREE.Group();
-let charMesh=createCharacter(skins[0],1);
-const carMesh=new THREE.Mesh(new THREE.BoxGeometry(2.8,1.4,4.5),new THREE.MeshLambertMaterial({color:0xd63031}));
-carMesh.position.y=0.9;
-carMesh.visible=false;
-playerGroup.add(charMesh,carMesh);
-scene.add(playerGroup);
-
-function changeSkin(){
-si=(si+1)%skins.length;
-playerGroup.remove(charMesh);
-charMesh=createCharacter(skins[si],1);
-playerGroup.add(charMesh);
-document.getElementById('sk').innerText=skins[si].name;
-log('Skin veranderd naar: '+skins[si].name);
-}
-
-function buildInterior(type){
-while(roomGroup.children.length>0)roomGroup.remove(roomGroup.children[0]);
-const floor=new THREE.Mesh(new THREE.BoxGeometry(30,0.5,30),new THREE.MeshLambertMaterial({color:0xdfe6e9}));
-floor.position.y=-0.25;
-roomGroup.add(floor);
-
-const exitDoor=new THREE.Mesh(new THREE.BoxGeometry(4,4,0.6),new THREE.MeshLambertMaterial({color:0xd63031}));
-exitDoor.position.set(0,2,14.5);
-roomGroup.add(exitDoor);
-
-const items={
-villa:[{x:-8,z:-8,w:5,h:1.5,d:4,c:0x74b9ff},{x:7,z:-8,w:6,h:2,d:3,c:0xff7675},{x:0,z:0,w:4,h:1.5,d:4,c:0xffeaa7}],
-school:[{x:-6,z:-6,w:3,h:1.5,d:2,c:0xe1b12c},{x:6,z:-6,w:3,h:1.5,d:2,c:0xe1b12c},{x:0,z:-12,w:10,h:4,d:0.5,c:0x2ecc71}],
-ziekenhuis:[{x:-8,z:-7,w:3,h:1.8,d:5,c:0xffffff},{x:8,z:-7,w:3,h:1.8,d:5,c:0xffffff},{x:0,z:-9,w:6,h:2.5,d:2,c:0xd63031}],
-winkel:[{x:-7,z:-4,w:2,h:4,d:10,c:0x6c5ce7},{x:7,z:-4,w:2,h:4,d:10,c:0x6c5ce7},{x:0,z:6,w:6,h:2,d:2,c:0x00b894}],
-politie:[{x:-8,z:-8,w:6,h:5,d:6,c:0x636e72},{x:7,z:-6,w:5,h:2,d:3,c:0x0984e3}]
+const rooms={
+villa:[{n:'🛏️ Bed',x:-140,z:-110,w:90,d:70,h:25,c:'#74b9ff'},{n:'🛋️ Bank',x:130,z:-110,w:110,d:50,h:30,c:'#ff7675'},{n:'🍳 Keuken',x:0,z:0,w:80,d:60,h:30,c:'#ffeaa7'}],
+school:[{n:'📚 Bureau',x:-110,z:-90,w:60,d:40,h:25,c:'#e1b12c'},{n:'📚 Bureau',x:110,z:-90,w:60,d:40,h:25,c:'#e1b12c'},{n:'🟩 Schoolbord',x:0,z:-170,w:160,d:15,h:65,c:'#2ecc71'}],
+ziekenhuis:[{n:'🏥 Bed 1',x:-130,z:-100,w:60,d:90,h:25,c:'#ffffff'},{n:'🏥 Bed 2',x:130,z:-100,w:60,d:90,h:25,c:'#ffffff'},{n:'➕ Balie',x:0,z:-140,w:100,d:40,h:35,c:'#d63031'}],
+winkel:[{n:'🍎 Rek 1',x:-120,z:-60,w:40,d:140,h:55,c:'#6c5ce7'},{n:'🥛 Rek 2',x:120,z:-60,w:40,d:140,h:55,c:'#6c5ce7'},{n:'💳 Kassa',x:0,z:60,w:90,d:35,h:30,c:'#00b894'}],
+politie:[{n:'🔒 Cel',x:-130,z:-120,w:100,d:100,h:70,c:'#636e72'},{n:'💻 Bureau',x:120,z:-100,w:90,d:50,h:30,c:'#0984e3'}]
 };
-
-(items[type]||[]).forEach(i=>{
-const m=new THREE.Mesh(new THREE.BoxGeometry(i.w,i.h,i.d),new THREE.MeshLambertMaterial({color:i.c}));
-m.position.set(i.x,i.h/2,i.z);
-roomGroup.add(m);
-});
-}
 
 onkeydown=e=>k[e.key.toLowerCase()]=1;
 onkeyup=e=>k[e.key.toLowerCase()]=0;
-window.onresize=()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight)};
 
 function log(t){const l=document.getElementById('log');l.innerHTML+='<br>• '+t;l.scrollTop=l.scrollHeight}
+function say(){const i=document.getElementById('inp');if(i.value){log('<b>Jij:</b> '+i.value);i.value=''}}
+function changeSkin(){si=(si+1)%skins.length;p.skin=si;document.getElementById('sk').innerText=skins[si].name;log('Skin: '+skins[si].name)}
+function role(){ri=(ri+1)%roles.length;document.getElementById('r').innerText=roles[ri];log('Rol: '+roles[ri])}
+function work(){money+=100;document.getElementById('m').innerText='€'+money;log('+€100 verdiend!')}
+function addF(){
+const ls=['Partner','Zoon','Dochter','Baby','Hond 🐶'],lb=ls[fam.length%ls.length];
+fam.push({x:p.x-30,z:p.z,skin:(fam.length+1)%skins.length,label:lb,small:lb==='Baby'||lb==='Hond 🐶'});
+document.getElementById('f').innerText=fam.length;log(lb+' volgt je in 3D!');
+}
+function car(){if(loc!=='stad')return log('Niet binnen autorijden!');inCar=!inCar;speed=inCar?8:4;log(inCar?'Sportauto gepakt 🚗':'Uitgestapt.')}
+function dl(){
+const a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+document.documentElement.outerHTML],{type:'text/html'}));
+a.download='Brookhaven-3D-RP.html';
+document.body.appendChild(a);a.click();document.body.removeChild(a);
+log('3D Game gedownload!');
+}
+
+// 3D Projectie Helper (zet 3D X, Y, Z om naar scherm-coördinaten)
+function proj(wx,wy,wz){
+const rx=wx-p.x,rz=wz-p.z;
+const scale=550/(550+rz+220);
+return{sx:c.width/2+rx*scale,sy:c.height*0.58+(rz*0.55-wy)*scale,s:scale};
+}
+
+// Teken een echt 3D-blok met dak, voorkant en zijkant
+function drawBox3D(wx,wz,w,d,h,cFront,cTop,cSide,label,door){
+const p1=proj(wx-w/2,0,wz+d/2),p2=proj(wx+w/2,0,wz+d/2);
+const p3=proj(wx-w/2,h,wz+d/2),p4=proj(wx+w/2,h,wz+d/2);
+const p5=proj(wx-w/2,h,wz-d/2),p6=proj(wx+w/2,h,wz-d/2);
+const p7=proj(wx+w/2,0,wz-d/2);
+
+// Zijkant
+x.fillStyle=cSide;x.beginPath();x.moveTo(p2.sx,p2.sy);x.lineTo(p7.sx,p7.sy);x.lineTo(p6.sx,p6.sy);x.lineTo(p4.sx,p4.sy);x.fill();
+// Dak
+x.fillStyle=cTop;x.beginPath();x.moveTo(p3.sx,p3.sy);x.lineTo(p4.sx,p4.sy);x.lineTo(p6.sx,p6.sy);x.lineTo(p5.sx,p5.sy);x.fill();
+// Voorkant
+x.fillStyle=cFront;x.beginPath();x.moveTo(p1.sx,p1.sy);x.lineTo(p2.sx,p2.sy);x.lineTo(p4.sx,p4.sy);x.lineTo(p3.sx,p3.sy);x.fill();
+
+// Groene 3D-deur
+if(door){
+const d1=proj(wx-16,0,wz+d/2+1),d2=proj(wx+16,0,wz+d/2+1),d3=proj(wx-16,42,wz+d/2+1),d4=proj(wx+16,42,wz+d/2+1);
+x.fillStyle='#0be881';x.beginPath();x.moveTo(d1.sx,d1.sy);x.lineTo(d2.sx,d2.sy);x.lineTo(d4.sx,d4.sy);x.lineTo(d3.sx,d3.sy);x.fill();
+}
+if(label){
+const topMid=proj(wx,h+14,wz);
+x.fillStyle='#fff';x.font='bold '+Math.max(11,Math.round(14*topMid.s))+'px sans-serif';x.textAlign='center';
+x.fillText(label,topMid.sx,topMid.sy);
+}
+}
+
+// Teken een 3D Roblox-poppetje met Skin of 3D Auto
+function drawChar3D(wx,wz,skinIdx,isCar,small,tag){
+const pt=proj(wx,0,wz),sc=pt.s*(small?0.7:1);
+if(isCar){
+drawBox3D(wx,wz,52,85,22,'#d63031','#ff7675','#b33939',tag,false);
+return;
+}
+const sk=skins[skinIdx];
+// Benen
+x.fillStyle=sk.pants;
+x.fillRect(pt.sx-11*sc,pt.sy-22*sc,9*sc,22*sc);
+x.fillRect(pt.sx+2*sc,pt.sy-22*sc,9*sc,22*sc);
+// Torso
+x.fillStyle=sk.shirt;
+x.fillRect(pt.sx-13*sc,pt.sy-48*sc,26*sc,26*sc);
+// Armen
+x.fillStyle=sk.name==='Politie'||sk.name==='Dokter'?sk.shirt:sk.head;
+x.fillRect(pt.sx-20*sc,pt.sy-47*sc,6*sc,23*sc);
+x.fillRect(pt.sx+14*sc,pt.sy-47*sc,6*sc,23*sc);
+// Hoofd
+x.fillStyle=sk.head;
+x.fillRect(pt.sx-10*sc,pt.sy-68*sc,20*sc,19*sc);
+// Ogen
+x.fillStyle='#000';
+x.fillRect(pt.sx-5*sc,pt.sy-61*sc,3*sc,3*sc);
+x.fillRect(pt.sx+3*sc,pt.sy-61*sc,3*sc,3*sc);
+
+x.fillStyle='#000';x.font='bold 12px sans-serif';x.textAlign='center';
+x.fillText(tag,pt.sx,pt.sy-74*sc);
+}
+
+function loop(){
+if(k.arrowup||k.w)p.z-=speed;
+if(k.arrowdown||k.s)p.z+=speed;
+if(k.arrowleft||k.a)p.x-=speed;
+if(k.arrowright||k.d)p.x+=speed;
+
+const lim=loc==='stad'?360:190;
+p.x=Math.max(-lim,Math.min(lim,p.x));
+p.z=Math.max(-lim,Math.min(lim,p.z));
+
+if(loc==='stad'){
+blds.forEach(b=>{
