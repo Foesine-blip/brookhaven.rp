@@ -7,27 +7,29 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48dGV4dCB5PSIuOWVtIiBmb250LXNpemU9IjkwIj7wn4+hPC90ZXh0Pjwvc3ZnPg==">
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif;user-select:none}
 body{overflow:hidden;background:#1e272e;color:#fff}
 #start{position:fixed;inset:0;background:rgba(15,20,25,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;text-align:center;padding:20px}
 #start h1{font-size:40px;color:#0fbcf9;margin-bottom:10px}
 .b-btn{padding:14px 28px;font-size:17px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;margin:8px}
-#bar{position:fixed;top:0;left:0;width:100%;background:rgba(30,39,46,.92);padding:10px 15px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0fbcf9;flex-wrap:wrap;gap:5px;z-index:10}
-.stats span{color:#0be881;margin-right:10px;font-weight:bold}
-button{background:#0fbcf9;color:#1e272e;border:none;padding:7px 11px;border-radius:5px;font-weight:bold;cursor:pointer}
+#bar{position:fixed;top:0;left:0;width:100%;background:rgba(30,39,46,.92);padding:8px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0fbcf9;flex-wrap:wrap;gap:4px;z-index:10}
+.stats span{color:#0be881;margin-right:8px;font-weight:bold;font-size:14px}
+button{background:#0fbcf9;color:#1e272e;border:none;padding:6px 10px;border-radius:5px;font-weight:bold;cursor:pointer;font-size:12px}
 .dl{background:#0be881}
-#loc{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:5px 16px;border-radius:20px;font-weight:bold;color:#0be881;z-index:10}
-canvas{display:block;width:100vw;height:100vh}
+.build-btn{background:#ff9f43}
+#loc{position:fixed;top:54px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:5px 15px;border-radius:20px;font-weight:bold;color:#0be881;z-index:10;font-size:13px}
+canvas{display:block;width:100vw;height:100vh;cursor:grab}
+canvas:active{cursor:grabbing}
 #chat{position:fixed;bottom:15px;left:15px;width:260px;background:rgba(0,0,0,.75);border-radius:8px;padding:10px;z-index:10}
-#log{height:70px;overflow-y:auto;font-size:12px;margin-bottom:6px}
+#log{height:68px;overflow-y:auto;font-size:12px;margin-bottom:6px}
 #pad{position:fixed;bottom:15px;right:15px;display:flex;gap:6px;z-index:10}
-#pad button{background:rgba(53,59,72,.85);color:#fff;width:46px;height:46px;font-size:17px;border:2px solid #0fbcf9}
+#pad button{background:rgba(53,59,72,.85);color:#fff;width:44px;height:44px;font-size:16px;border:2px solid #0fbcf9}
 </style>
 </head>
 <body>
 <div id="start">
 <h1>🏡 Brookhaven 3D RP</h1>
-<p style="margin-bottom:20px;color:#d2dae2">Draai de 3D-camera met Q/E of de knoppen, wissel van skin, rijd in je auto en ga ALLE 5 gebouwen binnen!</p>
+<p style="margin-bottom:20px;color:#d2dae2">Sleep met je muis om rond te kijken, bouw je eigen blokken & meubels en doe mini-game missies!</p>
 <div>
 <button class="b-btn dl" onclick="document.getElementById('start').style.display='none'">▶️ Speel 3D</button>
 <button class="b-btn" style="background:#3c40c6;color:#fff" onclick="dl()">⬇️ Download Game</button>
@@ -40,33 +42,33 @@ canvas{display:block;width:100vw;height:100vh}
 <button onclick="role()">🎭 Rol</button>
 <button onclick="addF()">➕ Familie</button>
 <button onclick="car()">🚗 Auto</button>
-<button onclick="work()">💼 Werk</button>
+<button class="build-btn" onclick="buildBlock()">🧱 Bouw Blok</button>
+<button onclick="mission()">🎯 Missie (+€150)</button>
 <button class="dl" onclick="dl()">⬇️ Download</button>
 </div>
 </div>
-<div id="loc">📍 Brookhaven 3D Stad (Draai camera: Q / E)</div>
+<div id="loc">📍 Brookhaven 3D Stad (Sleep muis om te draaien)</div>
 <canvas id="c"></canvas>
 <div id="chat">
-<div id="log">Loop naar een <b>groene deur</b> om elk gebouw binnen te gaan!</div>
+<div id="log">Sleep met je muis om te draaien! Klik op <b>🧱 Bouw Blok</b> om te bouwen of <b>🎯 Missie</b> voor geld!</div>
 <div style="display:flex;gap:4px">
 <input id="inp" style="flex:1;padding:5px;border-radius:4px;border:none" placeholder="Typ bericht..." onkeydown="if(event.key==='Enter')say()">
 <button onclick="say()">Stuur</button>
 </div>
 </div>
 <div id="pad">
-<button onmousedown="k.q=1" onmouseup="k.q=0" ontouchstart="k.q=1" ontouchend="k.q=0">🔄L</button>
 <button onmousedown="k.a=1" onmouseup="k.a=0" ontouchstart="k.a=1" ontouchend="k.a=0">⬅️</button>
 <button onmousedown="k.w=1" onmouseup="k.w=0" ontouchstart="k.w=1" ontouchend="k.w=0">⬆️</button>
 <button onmousedown="k.s=1" onmouseup="k.s=0" ontouchstart="k.s=1" ontouchend="k.s=0">⬇️</button>
 <button onmousedown="k.d=1" onmouseup="k.d=0" ontouchstart="k.d=1" ontouchend="k.d=0">➡️</button>
-<button onmousedown="k.e=1" onmouseup="k.e=0" ontouchstart="k.e=1" ontouchend="k.e=0">🔄R</button>
 </div>
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d');
 function rs(){c.width=innerWidth;c.height=innerHeight}onresize=rs;rs();
-let money=500,loc='stad',ri=0,si=0,fam=[],k={},inCar=0,v=4,lastB=0,camAng=0;
-const roles=['Ouder','Kind','Baby','Politie 🚓','Dokter 🩺','Hond 🐶'];
+let money=500,loc='stad',ri=0,si=0,bi=0,fam=[],k={},inCar=0,v=4,lastB=0,camAng=0,drag=0,lx=0,blocks=[],target=null;
+const roles=['Ouder','Kind','Baby','Politie 🚓','Dokter 🩺','Bezorger 🍕'];
 const skins=[{n:'Blauw',s:'#0984e3',p:'#2d3436',h:'#ffeaa7'},{n:'Roze',s:'#e84393',p:'#6c5ce7',h:'#fad390'},{n:'Politie',s:'#192a56',p:'#192a56',h:'#ffeaa7'},{n:'Dokter',s:'#fff',p:'#00a8ff',h:'#ffeaa7'},{n:'Groen',s:'#00b894',p:'#2d3436',h:'#e1b12c'},{n:'Goud',s:'#fbc531',p:'#2f3640',h:'#ffeaa7'}];
+const blockTypes=[{n:'🧱 Muur',w:60,d:20,h:50,c:'#e17055'},{n:'🪑 Tafel',w:45,d:45,h:25,c:'#fdcb6e'},{n:'💎 Goudblok',w:40,d:40,h:40,c:'#f1c40f'},{n:'🌿 Heg',w:70,d:25,h:35,c:'#00b894'}];
 const p={x:0,z:60,skin:0};
 const blds=[
 {id:'villa',n:'🏡 Villa',x:-220,z:-170,w:140,d:100,h:80,c:'#e67e22',t:'#d35400',s:'#ba4a00'},
@@ -83,52 +85,40 @@ ziek:[{n:'🏥 Bed 1',x:-130,z:-100,w:60,d:90,h:25,c:'#fff'},{n:'🏥 Bed 2',x:1
 winkel:[{n:'🍎 Rek',x:-120,z:-60,w:40,d:140,h:55,c:'#6c5ce7'},{n:'🥛 Rek',x:120,z:-60,w:40,d:140,h:55,c:'#6c5ce7'},{n:'💳 Kassa',x:0,z:60,w:90,d:35,h:30,c:'#00b894'}],
 politie:[{n:'🔒 Cel',x:-130,z:-120,w:100,d:100,h:70,c:'#636e72'},{n:'💻 Bureau',x:120,z:-100,w:90,d:50,h:30,c:'#0984e3'}]
 };
+c.onmousedown=e=>{drag=1;lx=e.clientX};window.onmouseup=()=>drag=0;
+window.onmousemove=e=>{if(drag){camAng+=(e.clientX-lx)*0.008;lx=e.clientX}};
+c.ontouchstart=e=>{drag=1;lx=e.touches[0].clientX};c.ontouchend=()=>drag=0;
+c.ontouchmove=e=>{if(drag){camAng+=(e.touches[0].clientX-lx)*0.008;lx=e.touches[0].clientX}};
 onkeydown=e=>k[e.key.toLowerCase()]=1;onkeyup=e=>k[e.key.toLowerCase()]=0;
 function log(t){const l=document.getElementById('log');l.innerHTML+='<br>• '+t;l.scrollTop=l.scrollHeight}
 function say(){const i=document.getElementById('inp');if(i.value){log('<b>Jij:</b> '+i.value);i.value=''}}
 function skin(){si=(si+1)%skins.length;p.skin=si;document.getElementById('sk').innerText=skins[si].n;log('Skin: '+skins[si].n)}
 function role(){ri=(ri+1)%roles.length;document.getElementById('r').innerText=roles[ri];log('Rol: '+roles[ri])}
-function work(){money+=100;document.getElementById('m').innerText='€'+money;log('+€100 verdiend!')}
 function addF(){const ls=['Partner','Zoon','Dochter','Baby','Hond 🐶'],lb=ls[fam.length%ls.length];fam.push({x:p.x-30,z:p.z,skin:(fam.length+1)%skins.length,l:lb,sm:lb==='Baby'||lb==='Hond 🐶'});document.getElementById('f').innerText=fam.length;log(lb+' volgt je!')}
 function car(){if(loc!=='stad')return log('Niet binnen!');inCar=!inCar;v=inCar?8:4;log(inCar?'Auto gepakt 🚗':'Uitgestapt')}
+function buildBlock(){
+const bt=blockTypes[bi%blockTypes.length];bi++;
+const bx=p.x+Math.sin(camAng)*55,bz=p.z-Math.cos(camAng)*55;
+blocks.push({loc,x:bx,z:bz,w:bt.w,d:bt.d,h:bt.h,c:bt.c,n:bt.n});
+log(bt.n+' gebouwd!');
+}
+function mission(){
+if(loc!=='stad')return log('Ga eerst naar buiten de stad in voor een missie!');
+target={x:(Math.random()-.5)*500,z:(Math.random()-.5)*400};
+log('🎯 Ga naar het gele doel-blok in de stad voor +€150!');
+}
 function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+document.documentElement.outerHTML],{type:'text/html'}));a.download='Brookhaven-3D-RP.html';document.body.appendChild(a);a.click();document.body.removeChild(a);log('Gedownload!')}
-
-function proj(wx,wy,wz){
-const dx=wx-p.x,dz=wz-p.z;
-const cs=Math.cos(camAng),sn=Math.sin(camAng);
-const rx=dx*cs-dz*sn,rz=dx*sn+dz*cs;
-const depth=rz+320;
-if(depth<20)return null;
-const s=600/depth;
-return{sx:c.width/2+rx*s,sy:c.height*.62+(rz*.42-wy)*s,s,rz};
-}
-
-function poly(pts,col){
-if(pts.some(pt=>!pt))return;
-x.fillStyle=col;x.beginPath();x.moveTo(pts[0].sx,pts[0].sy);
-for(let i=1;i<pts.length;i++)x.lineTo(pts[i].sx,pts[i].sy);
-x.closePath();x.fill();
-}
-
+function proj(wx,wy,wz){const dx=wx-p.x,dz=wz-p.z,cs=Math.cos(camAng),sn=Math.sin(camAng),rx=dx*cs-dz*sn,rz=dx*sn+dz*cs,depth=rz+320;if(depth<20)return null;const s=600/depth;return{sx:c.width/2+rx*s,sy:c.height*.62+(rz*.42-wy)*s,s,rz}}
+function poly(pts,col){if(pts.some(pt=>!pt))return;x.fillStyle=col;x.beginPath();x.moveTo(pts[0].sx,pts[0].sy);for(let i=1;i<pts.length;i++)x.lineTo(pts[i].sx,pts[i].sy);x.closePath();x.fill()}
 function box(wx,wz,w,d,h,cf,ct,cs,lb,door,wy=0){
-const b1=proj(wx-w/2,wy,wz+d/2),b2=proj(wx+w/2,wy,wz+d/2),b3=proj(wx+w/2,wy,wz-d/2),b4=proj(wx-w/2,wy,wz-d/2);
-const t1=proj(wx-w/2,wy+h,wz+d/2),t2=proj(wx+w/2,wy+h,wz+d/2),t3=proj(wx+w/2,wy+h,wz-d/2),t4=proj(wx-w/2,wy+h,wz-d/2);
+const b1=proj(wx-w/2,wy,wz+d/2),b2=proj(wx+w/2,wy,wz+d/2),b3=proj(wx+w/2,wy,wz-d/2),b4=proj(wx-w/2,wy,wz-d/2),t1=proj(wx-w/2,wy+h,wz+d/2),t2=proj(wx+w/2,wy+h,wz+d/2),t3=proj(wx+w/2,wy+h,wz-d/2),t4=proj(wx-w/2,wy+h,wz-d/2);
 if(!b1||!b2||!b3||!b4||!t1||!t2||!t3||!t4)return;
-poly([b2,b3,t3,t2],cs);
-poly([b4,b1,t1,t4],cs);
-poly([b3,b4,t4,t3],cf);
-poly([b1,b2,t2,t1],cf);
-poly([t1,t2,t3,t4],ct);
-if(door){
-const d1=proj(wx-16,0,wz+d/2+1),d2=proj(wx+16,0,wz+d/2+1),d3=proj(wx+16,42,wz+d/2+1),d4=proj(wx-16,42,wz+d/2+1);
-poly([d1,d2,d3,d4],'#0be881');
-}
+poly([b2,b3,t3,t2],cs);poly([b4,b1,t1,t4],cs);poly([b3,b4,t4,t3],cf);poly([b1,b2,t2,t1],cf);poly([t1,t2,t3,t4],ct);
+if(door){const d1=proj(wx-16,0,wz+d/2+1),d2=proj(wx+16,0,wz+d/2+1),d3=proj(wx+16,42,wz+d/2+1),d4=proj(wx-16,42,wz+d/2+1);poly([d1,d2,d3,d4],'#0be881')}
 if(lb){const tm=proj(wx,wy+h+14,wz);if(tm){x.fillStyle='#fff';x.font='bold '+Math.max(11,Math.round(14*tm.s))+'px sans-serif';x.textAlign='center';x.fillText(lb,tm.sx,tm.sy)}}
 }
-
 function chr(wx,wz,si,isC,sm,tag){
-const pt=proj(wx,0,wz);if(!pt)return;
-const sc=pt.s*(sm?.7:1);
+const pt=proj(wx,0,wz);if(!pt)return;const sc=pt.s*(sm?.7:1);
 if(isC)return box(wx,wz,52,85,22,'#d63031','#ff7675','#b33939',tag,0);
 const sk=skins[si];
 x.fillStyle=sk.p;x.fillRect(pt.sx-11*sc,pt.sy-22*sc,9*sc,22*sc);x.fillRect(pt.sx+2*sc,pt.sy-22*sc,9*sc,22*sc);
@@ -138,38 +128,32 @@ x.fillStyle=sk.h;x.fillRect(pt.sx-10*sc,pt.sy-68*sc,20*sc,19*sc);
 x.fillStyle='#000';x.fillRect(pt.sx-5*sc,pt.sy-61*sc,3*sc,3*sc);x.fillRect(pt.sx+3*sc,pt.sy-61*sc,3*sc,3*sc);
 x.font='bold 12px sans-serif';x.textAlign='center';x.fillText(tag,pt.sx,pt.sy-74*sc);
 }
-
 function loop(){
 if(k.q)camAng-=0.03;if(k.e)camAng+=0.03;
 const cs=Math.cos(camAng),sn=Math.sin(camAng);
-if(k.arrowup||k.w){p.x+=sn*v;p.z-=cs*v}
-if(k.arrowdown||k.s){p.x-=sn*v;p.z+=cs*v}
-if(k.arrowleft||k.a){p.x-=cs*v;p.z-=sn*v}
-if(k.arrowright||k.d){p.x+=cs*v;p.z+=sn*v}
-
+if(k.arrowup||k.w){p.x+=sn*v;p.z-=cs*v}if(k.arrowdown||k.s){p.x-=sn*v;p.z+=cs*v}
+if(k.arrowleft||k.a){p.x-=cs*v;p.z-=sn*v}if(k.arrowright||k.d){p.x+=cs*v;p.z+=sn*v}
 const lim=loc==='stad'?380:190;p.x=Math.max(-lim,Math.min(lim,p.x));p.z=Math.max(-lim,Math.min(lim,p.z));
 if(loc==='stad'){
-blds.forEach(b=>{if(Math.hypot(p.x-b.x,p.z-(b.z+b.d/2+15))<32){loc=b.id;lastB=b;inCar=0;v=4;p.x=0;p.z=130;fam.forEach(f=>{f.x=0;f.z=130});document.getElementById('loc').innerText='📍 '+b.n;log('Binnen in '+b.n+'! Loop naar de rode deur onderaan om naar buiten te gaan.')}});
-}else if(Math.abs(p.x)<45&&p.z>175){loc='stad';p.x=lastB.x;p.z=lastB.z+lastB.d/2+55;fam.forEach(f=>{f.x=p.x;f.z=p.z});document.getElementById('loc').innerText='📍 Brookhaven 3D Stad (Draai camera: Q / E)';log('Weer buiten!')}
-
+blds.forEach(b=>{if(Math.hypot(p.x-b.x,p.z-(b.z+b.d/2+15))<32){loc=b.id;lastB=b;inCar=0;v=4;p.x=0;p.z=130;fam.forEach(f=>{f.x=0;f.z=130});document.getElementById('loc').innerText='📍 '+b.n;log('Binnen in '+b.n+'!')}});
+if(target&&Math.hypot(p.x-target.x,p.z-target.z)<35){money+=150;document.getElementById('m').innerText='€'+money;target=null;log('🎉 Missie gehaald! +€150 verdiend!')}
+}else if(Math.abs(p.x)<45&&p.z>175){loc='stad';p.x=lastB.x;p.z=lastB.z+lastB.d/2+55;fam.forEach(f=>{f.x=p.x;f.z=p.z});document.getElementById('loc').innerText='📍 Brookhaven 3D Stad (Sleep muis om te draaien)';log('Weer buiten!')}
 let tx=p.x,tz=p.z;fam.forEach(f=>{const dx=tx-f.x,dz=tz-f.z,d=Math.hypot(dx,dz);if(d>42){f.x+=dx/d*v*.9;f.z+=dz/d*v*.9}tx=f.x;tz=f.z});
-
 x.fillStyle=loc==='stad'?'#74b9ff':'#b2bec3';x.fillRect(0,0,c.width,c.height);
 const hor=c.height*0.35;x.fillStyle=loc==='stad'?'#2ecc71':'#dfe6e9';x.fillRect(0,hor,c.width,c.height-hor);
-
-let dlList=[];
-const depthOf=(wx,wz)=>(wx-p.x)*sn+(wz-p.z)*cs;
-
+let dlList=[];const depthOf=(wx,wz)=>(wx-p.x)*sn+(wz-p.z)*cs;
 if(loc==='stad'){
 poly([proj(-450,0,-40),proj(450,0,-40),proj(450,0,40),proj(-450,0,40)],'#34495e');
 poly([proj(-40,0,-450),proj(40,0,-450),proj(40,0,450),proj(-40,0,450)],'#34495e');
 blds.forEach(b=>dlList.push({z:depthOf(b.x,b.z),fn:()=>box(b.x,b.z,b.w,b.d,b.h,b.c,b.t,b.s,b.n,1)}));
 trees.forEach(t=>dlList.push({z:depthOf(t[0],t[1]),fn:()=>{box(t[0],t[1],14,14,35,'#8e44ad','#8e44ad','#6c3483',0,0);box(t[0],t[1],46,46,45,'#27ae60','#2ecc71','#1e8449',0,0,35)}}));
+if(target)dlList.push({z:depthOf(target.x,target.z),fn:()=>box(target.x,target.z,35,35,60,'#fbc531','#ffeaa7','#e1b12c','🎯 DOEL',0)});
 }else{
-const rm=rooms[loc];
-if(rm)rm.forEach(f=>dlList.push({z:depthOf(f.x,f.z),fn:()=>box(f.x,f.z,f.w,f.d,f.h,f.c,f.c,'#7f8c8d',f.n,0)}));
+const rm=rooms[loc]||[];
+rm.forEach(f=>dlList.push({z:depthOf(f.x,f.z),fn:()=>box(f.x,f.z,f.w,f.d,f.h,f.c,f.c,'#7f8c8d',f.n,0)}));
 dlList.push({z:depthOf(0,190),fn:()=>box(0,190,80,15,45,'#d63031','#ff7675','#b33939','🚪 UITGANG',0)});
 }
+blocks.filter(b=>b.loc===loc).forEach(b=>dlList.push({z:depthOf(b.x,b.z),fn:()=>box(b.x,b.z,b.w,b.d,b.h,b.c,b.c,'#636e72',b.n,0)}));
 dlList.push({z:depthOf(p.x,p.z),fn:()=>chr(p.x,p.z,p.skin,inCar,0,'Jij ('+roles[ri]+')')});
 fam.forEach(f=>dlList.push({z:depthOf(f.x,f.z),fn:()=>chr(f.x,f.z,f.skin,0,f.sm,f.l)}));
 dlList.sort((a,b)=>b.z-a.z).forEach(o=>o.fn());
